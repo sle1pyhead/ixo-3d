@@ -1,0 +1,2 @@
+Música y sonidos de instrumentos: compuestos para este juego e interpretados con el banco FluidR3 GM (Frank Wen, licencia MIT).
+Motor 3D: three.js (licencia MIT). Tipografías: Lilita One y Nunito (SIL Open Font License).
