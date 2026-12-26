@@ -32,5 +32,5 @@ jobs:
       - name: Guarda el resultado
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete iphone-6.0 --yes --cleanup-tag || true
-          gh release create iphone-6.0 sal/Ixo3D-iPhone.ipa $(ls sal/*.png sal/prueba.txt) --prerelease --title "Ixo 3D 6.0 para iPhone (sin firmar)" --notes "IPA de prueba sin firmar. Hay que instalarlo con Sideloadly o AltStore y un Apple ID." --target ${{ github.sha }}
+          gh release delete iphone-7.0 --yes --cleanup-tag || true
+          gh release create iphone-7.0 sal/Ixo3D-iPhone.ipa $(ls sal/*.png sal/prueba.txt) --prerelease --title "Ixo 3D 7.0 para iPhone (sin firmar)" --notes "IPA de prueba sin firmar. Hay que instalarlo con Sideloadly o AltStore y un Apple ID." --target ${{ github.sha }}

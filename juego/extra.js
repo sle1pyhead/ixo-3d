@@ -20,12 +20,12 @@ const Extra = (() => {
 
   // ---- Panorámicas: la cámara se aparta para presentar un lugar nuevo o un jefe. Cualquier botón la salta ----
   let pano = null; const P = new THREE.Vector3(), M = new THREE.Vector3(), A = new THREE.Vector3();
-  function presenta(q) { const s = S(); if (save.mvr || s.mis || s.race || X.ocupado() || s.freeze || !s.p.g && !s.p.swim) return false; const N = q.jefe ? 130 : 250; s.freeze = N; s.p.vx = s.p.vz = 0; s.p.dash = 0; pano = { t: 0, N, ...q }; document.body.classList.add('cine', 'pano'); return true; }
+  function presenta(q) { const s = S(); if (q.cae) { if (!save.mvr && !pano) { pano = { t: 0, N: 176, jefe: 1, ...q }; document.body.classList.add('cine', 'pano'); } return true; } if (save.mvr || s.mis || s.race || X.ocupado() || s.freeze || !s.p.g && !s.p.swim) return false; const N = q.jefe ? 130 : 250; s.freeze = N; s.p.vx = s.p.vz = 0; s.p.dash = 0; pano = { t: 0, N, ...q }; document.body.classList.add('cine', 'pano'); return true; }
   function finPano() { if (!pano) return; pano = null; S().freeze = 0; document.body.classList.remove('cine', 'pano'); }
-  function pasoPano(r) { if (!pano) return; const o = pano, s = S(); o.t++; if (o.t > 12 && o.t < o.N - 34 && (r.j || r.d || r.p) && !o.pre) o.t = o.N - 34; o.pre = r.j || r.d || r.p; if (o.t >= o.N || !s.freeze) finPano(); else s.freeze = Math.max(2, o.N - o.t); }
+  function pasoPano(r) { if (!pano) return; const o = pano, s = S(); o.t++; if (o.t > 12 && o.t < o.N - 34 && (r.j || r.d || r.p) && !o.pre) o.t = o.N - 34; o.pre = r.j || r.d || r.p; if (o.t >= o.N || !s.freeze && !o.cae) finPano(); else if (!o.cae) s.freeze = Math.max(2, o.N - o.t); }
   function camPano(cam) {
     if (!pano) return; const o = pano, s = S(), p = s.p, e = sua(o.t / (o.jefe ? 26 : 46)) * (1 - sua((o.t - o.N + 34) / 34)); if (e <= 0) return; cam.getWorldDirection(A); A.multiplyScalar(8).add(cam.position);
-    if (o.jefe) { const b = s.w.boss, a = Math.atan2(p.x - b.x, p.z - b.z) + .5 - o.t * .004; P.set(b.x + Math.sin(a) * 8.5, b.y + 3.1, b.z + Math.cos(a) * 8.5); M.set(b.x, b.y + 1.9, b.z); }
+    if (o.jefe) { const b = s.w.boss; if (o.a0 === undefined) o.a0 = Math.atan2(p.x - b.x, p.z - b.z); const a = o.a0 + (o.cae ? 1.25 : .5) - o.t * .004; const c = o.cae ? sua(o.t / 60) : 0, D = 8.5 - 1.9 * c, y = o.cae ? 0 : b.y; P.set(b.x + Math.sin(a) * D, y + 3.1 - c, b.z + Math.cos(a) * D); M.set(b.x, y + 1.9 - .7 * c, b.z); }
     else { const a = Math.atan2(p.x - o.x, p.z - o.z) + (o.t - 60) * .0016, D = Math.hypot(p.x - o.x, p.z - o.z), R = Math.max(o.R * 1.15, Math.min(D + 14, o.R * 1.7)); P.set(o.x + Math.sin(a) * R, 0, o.z + Math.cos(a) * R); let h = p.y; for (let k = 0; k <= 1; k += .125) h = Math.max(h, s.w.hill(P.x + (o.x - P.x) * k * .7, P.z + (o.z - P.z) * k * .7)); P.y = Math.min(h + 16, p.y + 70) + o.R * .28; M.set(o.x, o.y, o.z); }
     cam.position.lerp(P, e); cam.lookAt(A.lerp(M, e));
   }
