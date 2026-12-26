@@ -15,6 +15,7 @@ jobs:
       - name: Compila la app
         run: |
           cd ios && xcodebuild -project Ixo3D.xcodeproj -scheme Ixo3D -configuration Release -sdk iphoneos -derivedDataPath d CODE_SIGNING_ALLOWED=NO -quiet build
+          ! otool -L d/Build/Products/Release-iphoneos/Ixo3D.app/Ixo3D | grep -i swiftWebKit
           mkdir -p ../sal/Payload && cp -R d/Build/Products/Release-iphoneos/Ixo3D.app ../sal/Payload/ && cd ../sal && zip -qry Ixo3D-iPhone.ipa Payload && ls -la
       - name: Arranca en un iPhone simulado
         continue-on-error: true

@@ -55,9 +55,10 @@ final class Pantalla: UIViewController, WKNavigationDelegate {
             (24, "document.getElementById('relF').click();'escena'"),
             (40, "JSON.stringify({hud:!document.getElementById('hud').hidden,tactil:!document.getElementById('tactil').hidden,webgl2:!!document.createElement('canvas').getContext('webgl2'),ancho:innerWidth,alto:innerHeight,errores:E,guardado:!!localStorage.ixo3d})")]
         for (s, js) in pasos { DispatchQueue.main.asyncAfter(deadline: .now() + s) { self.web.evaluateJavaScript(js) { r, e in anota("\(r ?? "-") " + (e.map { "ERROR \($0)" } ?? "")) } } }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 42) {
-            self.web.callAsyncJavaScript("const o=Sound.pista;let b;Sound.pista=(n,q)=>{b=q};await new Promise(r=>{const s=document.createElement('script');s.src='musica/hub.js';s.onload=r;document.head.append(s)});Sound.pista=o;const u=Uint8Array.from(atob(b.base),c=>c.charCodeAt(0));const a=await new OfflineAudioContext(1,1,48000).decodeAudioData(u.buffer);return 'musica '+a.duration.toFixed(2)+' s'", arguments: [:], in: nil, in: .page) { r in anota("\(r)"); anota("FIN") }
-        }
+        // Sin callAsyncJavaScript: obliga a cargar una biblioteca que solo existe desde iOS 26.
+        let musica = "(()=>{const o=Sound.pista;let b;Sound.pista=(n,q)=>{b=q};const s=document.createElement('script');s.src='musica/hub.js';s.onload=()=>{Sound.pista=o;const u=Uint8Array.from(atob(b.base),c=>c.charCodeAt(0));new OfflineAudioContext(1,1,48000).decodeAudioData(u.buffer).then(a=>window.M='musica '+a.duration.toFixed(3)+' s',e=>window.M='musica ERROR '+e)};document.head.append(s)})();'pidiendo musica'"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 41) { self.web.evaluateJavaScript(musica) { r, e in anota("\(r ?? "-") \(e.map { "\($0)" } ?? "")") } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 48) { self.web.evaluateJavaScript("window.M||'musica sin respuesta'") { r, _ in anota("\(r ?? "-")"); anota("FIN") } }
     }
 }
 
