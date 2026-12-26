@@ -177,7 +177,22 @@ function templo(id) { const par = INFO[id].par, w = vacio(id, { theme: 'cosmos',
   C.z -= 4; w.cyl(C.x, y + .8, C.z - 4.2, 4.6, 2.2, { k: 'temple', rg: par }); w.cyl(C.x, y + 1.6, C.z - 4.2, 2.2, 1, { k: 'temple', rg: par }); w.ruta.push({ c: w.cols[w.cols.length - 1], fin: 1 }); for (let i = 0; i < 6; i++) { const [a, b] = pol(i * 60 + 30, 3.9); w.dec('lampion', C.x + a, y + .8, C.z - 4.2 + b, .8, { c: i % 4, rg: par }); } w.jade(INFO[id].name, 'Cruza el templo entero.', 'free', C.x, y + 1.8, C.z - 4.2); centra(w); for (let i = 0; i < 26; i++) { const [a, b] = pol(i * 137.5, 46 + i * 5); w.dec('astro', a, -14 + (i * 37 % 60), b * 1.2, 2.5 + i % 5 * 1.6, { c: i % 5, a: i }); } return w; }
 function prueba(id) { const { par, a } = INFO[id], w = vacio(id, { theme: INFO[par].th }), C = curso(w, par, PRUEBA[par], 0, 0); C.z -= 6; w.box(C.x, C.y, C.z, 13, 2.6, 12, { k: PIEZAS[par][0], c: 0, rg: par }); w.ruta.push({ c: w.cols[w.cols.length - 1], fin: 1 }); w.put('flor', C.x + 4, C.z + 3, { r: .9, h: 1.4, n: FLOR[par][1] }); w.door(C.x, C.z - 2.4, a, 0); centra(w); for (let i = 0; i < 16; i++) { const [q, b] = pol(i * 137.5, 40 + i * 6); w.dec('puff', q, -20 - i % 4 * 5, b * 1.2, 2, { a: i }); } return w; }
 const hojas = w => { w.hojas = [0, 1, 2].map(() => w.cyl(0, -500, 0, 1.55, .4, { k: 'nenufar', mov: { w: 0 }, fin: 0 })); return w; };
-const make = id => { const w = tell(MAKERS[id](id)); if (w.vacio) { w.caen = w.cols.filter(c => c.cae); return hojas(w).bake(); } w.add('flor', id === 5 ? 9 : 8, w.g(id === 5 ? 9 : 8, 15), 15, { r: .9, h: 1.4, n: { 5: 4, 10: 2 }[id] || 1 + id % 4 }); return hojas(w).bake(); };
+// Piedras, troncos y cristales sueltos: su choque sale del propio decorado. [radio, alto] o caja [largo, alto, ancho]. Los que ya tienen choque se dejan igual.
+const DURO = { rock: [.52, .52], snowrock: [.56, .7], quartz: [.5, 2.2], spike: [.45, 1.7], log: [1.9, .47, .46] };
+// Tiendas, puestos y calle: piezas en las medidas del dibujo. [x, cara de arriba, z, largo, alto, ancho] es una caja y [x, arriba, z, radio, alto] un poste.
+const PIEZA = {
+  tienda: () => [[0, .2, -.35, 5, .8, 2.4], [-2.25, 3.1, -.8, .2, 3.2, 1.2], [2.25, 3.1, -.8, .2, 3.2, 1.2], [-2.25, 3.2, .7, .1, 3.3], [2.25, 3.2, .7, .1, 3.3], [0, 3.36, -.25, 5.2, .3, 2.7], [0, 4.86, .28, 2.8, 1.3, .2], [-1.75, .85, .5, .9, 1, .6], [1.75, 1.85, .55, .24, 2]],
+  awning: () => [...[-2, 2].flatMap(x => [-1.1, 1.1].map(z => [x, 3.2, z, .1, 3.4])), [0, 3.32, 0, 4.7, .28, 3]],
+  toldo: d => [[0, 3.08, .8, d.w, .26, 1.6], [0, 5.08, .14, 3.65, 1.9, .24]],
+  mesa: () => [[0, 2.66, 0, .95, .36], [0, 2.5, 0, .08, 1.8], ...[0, 2.2, 4.2].map(a => [Math.sin(a) * 1.05, 1.5, Math.cos(a) * 1.05, .3, 1.6])],
+  farola: () => [[0, 3.8, 0, .16, 4]], lampion: () => [[0, 3.8, 0, .12, 4]], lamp: () => [[0, 1.75, 0, .13, 2]], jardinera: () => [[0, .5, 0, 1.3, .8, .62]] };
+function cuerpos(w) {
+  for (const d of w.deco) if (PIEZA[d.k]) { const e = d.s, a = d.a || 0, k = Math.cos(a), n = Math.sin(a), o = { k: 'none', dec: 2, rg: d.rg }; for (const q of PIEZA[d.k](d)) { const x = d.x + (q[0] * k + q[2] * n) * e, z = d.z + (q[2] * k - q[0] * n) * e, y = d.y + q[1] * e; if (q.length > 5) w.box(x, y, z, q[3] * e, q[4] * e, q[5] * e, { ...o, yaw: a }); else w.cyl(x, y, z, q[3] * e, q[4] * e, o); } }
+  const n = w.cols.length, dentro = d => { for (let i = 0; i < n; i++) { const c = w.cols[i]; if (c.mov || c.tag || Math.abs(c.x - d.x) > 40 || Math.abs(c.z - d.z) > 40 || c.y < d.y + .4 || c.y - c.h > d.y + .4) continue; const [a, b] = w.loc(c, d.x, d.z); if (c.t === 'c' ? Math.hypot(a, b) < c.r + .1 : Math.abs(a) < c.w / 2 && Math.abs(b) < c.d / 2) return true; } return false; };
+  for (const d of w.deco) { const m = DURO[d.k]; if (!m || dentro(d)) continue; const s = d.s, o = { k: 'none', dec: 1, rg: d.rg }; if (m.length > 2) w.box(d.x, d.y + m[1] * s, d.z, m[0] * s, m[1] * s + .6, m[2] * s, { ...o, yaw: d.a || 0 }); else w.cyl(d.x, d.y + m[1] * s, d.z, m[0] * s, m[1] * s + .6, o); }
+  return w;
+}
+const make = id => { const w = tell(MAKERS[id](id)); if (w.vacio) { w.caen = w.cols.filter(c => c.cae); return cuerpos(hojas(w)).bake(); } w.add('flor', id === 5 ? 9 : 8, w.g(id === 5 ? 9 : 8, 15), 15, { r: .9, h: 1.4, n: { 5: 4, 10: 2 }[id] || 1 + id % 4 }); return cuerpos(hojas(w)).bake(); };
 
 // ===================== EL CONTINENTE =====================
 // Un continente con forma de ajolote: cabeza con el lago en medio, seis branquias, cresta al norte y cuerpo con la cola en espiral al sur. Ocho regiones y ocho grandes ciudades, todo en el mismo mapa.
@@ -290,7 +305,7 @@ function continente() {
     if (c.k === 'none' || (c.t === 'c' && c.r < 1)) { const l = Math.hypot(X, Z), k = (c.r || 1) + 1.3; e.x = c.x + (l > .01 ? X / l : 1) * k; e.z = c.z + (l > .01 ? Z / l : 0) * k; if (e.hx !== undefined) { e.hx = e.x; e.hz = e.z; } } else if (c.y - e.y < 3) { e.y = c.y + (e.k === 'fly' ? .9 : .02); if (e.hy !== undefined) e.hy = e.y; }
   }
   for (const q of w.regs) { const [sx, sy, sz] = q.data.spawn, pon = (cx, cz, r0, n) => { for (let i = 0; i < 90; i++) { const a = i * 2.4, r = r0 + i * .06, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = w.floor(x, z, sy + 40, 0, 0); if (y < .5 || w.lava !== null && q.id === 4 && y < 1 || [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([u, v]) => Math.abs(w.floor(x + u, z + v, y + 3, 0, 0) - y) > .5) || w.ents.some(e => e.k !== 'fly' && Math.hypot(e.x - x, e.z - z) < 2.5)) continue; w.add('flor', x, y, z, { r: .9, h: 1.4, n, reg: q.id }); return; } }; pon(sx, sz, 5, FLOR[q.id][1]); const m = w.mon[q.id]; pon(m[0], m[1], 11, 1); }
-  w.void = 0; w.ciudad = 0; w.mis = null; for (const u of w.urbes) { w.regs.find(q => q.id === u.par).data.total += u.total; delete u.l; } w.use(0); w.caen = w.cols.filter(c => c.cae); return hojas(w).bake();
+  w.void = 0; w.ciudad = 0; w.mis = null; for (const u of w.urbes) { w.regs.find(q => q.id === u.par).data.total += u.total; delete u.l; } w.use(0); w.caen = w.cols.filter(c => c.cae); return cuerpos(hojas(w)).bake();
 }
 // Pueblos: plaza con fuente, casas propias de cada región, puestos y vecinos con encargos.
 const VILLA = { 1: ['Carrizal', 'Lirio', 'Remo'], 2: ['Destello', 'Geoda', 'Pico'], 3: ['Hojarasca', 'Hongo', 'Nuez'], 4: ['Rescoldo', 'Tizne', 'Ceniza'], 6: ['Palmar', 'Coral', 'Burbuja'], 7: ['Escarcha', 'Bufanda', 'Trineo'], 8: ['Nubera', 'Cometa', 'Pluma'], 9: ['Farolillo', 'Churro', 'Canica'] };
