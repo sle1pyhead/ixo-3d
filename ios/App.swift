@@ -2,6 +2,8 @@ import UIKit
 import WebKit
 import AVFoundation
 
+func anota(_ t: String) { FileHandle.standardError.write(("IXO " + t + "\n").data(using: .utf8)!) }
+
 /// Sirve los archivos del juego incluidos en la app. No usa Internet.
 final class Archivos: NSObject, WKURLSchemeHandler {
     private let tipos = ["html": "text/html", "js": "text/javascript", "css": "text/css", "webp": "image/webp", "woff2": "font/woff2", "txt": "text/plain"]
@@ -38,11 +40,11 @@ final class Pantalla: UIViewController, WKNavigationDelegate {
         web.allowsLinkPreview = false
         view.addSubview(web)
         abre()
-        if ProcessInfo.processInfo.environment["IXO_PRUEBA"] != nil { prueba() }
+        if ProcessInfo.processInfo.environment["IXO_PRUEBA"] != nil { anota("abierta"); prueba() }
     }
     private func abre() { web.load(URLRequest(url: URL(string: "ixo://juego/index.html")!)) }
     // Si iOS cierra el proceso por memoria, vuelve a cargar: la partida está guardada.
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { NSLog("IXO proceso cerrado"); abre() }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { anota("proceso cerrado"); abre() }
 
     /// Solo para la prueba automática: empieza una partida y escribe el resultado en el registro.
     private func prueba() {
@@ -52,9 +54,9 @@ final class Pantalla: UIViewController, WKNavigationDelegate {
             (20, "document.getElementById('entendido').click();'ayuda'"),
             (24, "document.getElementById('relF').click();'escena'"),
             (40, "JSON.stringify({hud:!document.getElementById('hud').hidden,tactil:!document.getElementById('tactil').hidden,webgl2:!!document.createElement('canvas').getContext('webgl2'),ancho:innerWidth,alto:innerHeight,errores:E,guardado:!!localStorage.ixo3d})")]
-        for (s, js) in pasos { DispatchQueue.main.asyncAfter(deadline: .now() + s) { self.web.evaluateJavaScript(js) { r, e in NSLog("IXO %@ %@", "\(r ?? "-")", e.map { "ERROR \($0)" } ?? "") } } }
+        for (s, js) in pasos { DispatchQueue.main.asyncAfter(deadline: .now() + s) { self.web.evaluateJavaScript(js) { r, e in anota("\(r ?? "-") " + (e.map { "ERROR \($0)" } ?? "")) } } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 42) {
-            self.web.callAsyncJavaScript("const o=Sound.pista;let b;Sound.pista=(n,q)=>{b=q};await new Promise(r=>{const s=document.createElement('script');s.src='musica/hub.js';s.onload=r;document.head.append(s)});Sound.pista=o;const u=Uint8Array.from(atob(b.base),c=>c.charCodeAt(0));const a=await new OfflineAudioContext(1,1,48000).decodeAudioData(u.buffer);return 'musica '+a.duration.toFixed(2)+' s'", arguments: [:], in: nil, in: .page) { r in NSLog("IXO %@", "\(r)"); NSLog("IXO FIN") }
+            self.web.callAsyncJavaScript("const o=Sound.pista;let b;Sound.pista=(n,q)=>{b=q};await new Promise(r=>{const s=document.createElement('script');s.src='musica/hub.js';s.onload=r;document.head.append(s)});Sound.pista=o;const u=Uint8Array.from(atob(b.base),c=>c.charCodeAt(0));const a=await new OfflineAudioContext(1,1,48000).decodeAudioData(u.buffer);return 'musica '+a.duration.toFixed(2)+' s'", arguments: [:], in: nil, in: .page) { r in anota("\(r)"); anota("FIN") }
         }
     }
 }
